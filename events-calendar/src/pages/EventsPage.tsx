@@ -11,8 +11,10 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { EventImageFallback } from "@/components/EventImageFallback";
 import { SignupBanner } from "@/components/site/ScoopNav";
 import { useEvents } from "@/hooks/useEvents";
+import { objectPositionFromImageUrl } from "@/lib/eventImage";
 import {
   applyFilters,
   DATE_FILTERS,
@@ -110,6 +112,31 @@ function Chip({
   );
 }
 
+function EventCardMedia({
+  imageUrl,
+  category,
+}: {
+  imageUrl: string;
+  category: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (!imageUrl || failed) return <EventImageFallback category={category} />;
+  return (
+    <img
+      src={imageUrl}
+      alt=""
+      width={940}
+      height={529}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      style={{ objectPosition: objectPositionFromImageUrl(imageUrl) }}
+      className="absolute inset-0 size-full object-cover"
+    />
+  );
+}
+
 export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
   const { weekday, day, month } = dateParts(ev.startDate);
   const rel = relativeDayLabel(ev.startDate, today);
@@ -117,10 +144,10 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
     <li>
       <Link
         to={`/events/${encodeURIComponent(ev.key)}`}
-        className="group flex overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_oklch(0.88_0.025_78)] transition hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-md"
+        className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_oklch(0.88_0.025_78)] transition hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-md sm:flex-row"
         data-testid="event-card"
       >
-        <div className="ticket-stub flex w-[4.5rem] shrink-0 flex-col items-center justify-center bg-sunset-soft py-4 text-sunset-ink sm:w-20">
+        <div className="ticket-stub hidden w-[4.5rem] shrink-0 flex-col items-center justify-center bg-sunset-soft py-4 text-sunset-ink sm:flex sm:w-20">
           <span className="text-[0.7rem] font-bold tracking-[0.12em] uppercase">
             {weekday}
           </span>
@@ -130,6 +157,23 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
           <span className="text-[0.7rem] font-bold tracking-[0.12em] uppercase">
             {month}
           </span>
+        </div>
+        <div className="relative aspect-video w-full shrink-0 overflow-hidden sm:my-3 sm:ml-4 sm:aspect-square sm:size-24 sm:self-center sm:rounded-[12px] sm:ring-1 sm:ring-foreground/10">
+          <EventCardMedia
+            imageUrl={ev.imageUrl}
+            category={ev.categories[0] ?? ""}
+          />
+          <div className="absolute top-3 left-3 flex min-w-12 flex-col items-center rounded-[12px] bg-white px-2 py-1 text-[#8a2c14] shadow-[0_1px_4px_rgba(29,43,51,0.18)] sm:hidden">
+            <span className="text-[0.62rem] font-bold tracking-[0.12em] uppercase">
+              {weekday}
+            </span>
+            <span className="font-heading text-2xl leading-none font-semibold">
+              {day}
+            </span>
+            <span className="text-[0.62rem] font-bold tracking-[0.12em] uppercase">
+              {month}
+            </span>
+          </div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
@@ -152,7 +196,7 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
               </span>
             ) : null}
           </div>
-          <h3 className="font-heading text-lg leading-snug font-semibold text-balance group-hover:text-primary">
+          <h3 className="font-heading text-xl leading-snug font-semibold text-balance group-hover:text-primary sm:text-lg">
             {ev.name}
           </h3>
           <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
@@ -170,9 +214,11 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
             {!ev.isFree && ev.price ? ` · ${ev.price}` : ""}
           </p>
         </div>
-        <div className="hidden items-center pr-5 sm:flex">
+        <div className="flex min-h-12 items-center border-t px-4 sm:min-h-0 sm:shrink-0 sm:border-0 sm:px-0 sm:pr-5">
           <span className="inline-flex items-center gap-1 text-sm font-bold text-primary">
-            View details{" "}
+            <span className="min-[640px]:sr-only min-[900px]:not-sr-only">
+              View details
+            </span>
             <ArrowRight
               className="size-4 transition group-hover:translate-x-0.5"
               aria-hidden
