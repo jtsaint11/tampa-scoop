@@ -22,6 +22,7 @@ import {
   relativeDayLabel,
   shortDate,
 } from "@/lib/events";
+import { objectPositionFromImageUrl } from "@/lib/imageFocal";
 import { cn } from "@/lib/utils";
 import {
   EVENT_CATEGORIES,
@@ -110,17 +111,115 @@ function Chip({
   );
 }
 
+/** Shared box: 16:9 banner under 640px, 96px square from there up. */
+const mediaFrame =
+  "aspect-[16/9] h-auto w-full max-w-full sm:aspect-square sm:size-24 sm:max-w-none sm:rounded-lg sm:ring-1 sm:ring-foreground/10";
+
+function EventImageFallback({ category }: { category: string }) {
+  return (
+    <div
+      className={cn(
+        mediaFrame,
+        "relative flex items-center justify-center overflow-hidden bg-[#0F5C6E] pb-5 sm:pb-4",
+      )}
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 80 46"
+        className="h-[42%] w-auto max-w-[78%]"
+        aria-hidden="true"
+      >
+        <circle cx="40" cy="15" r="7" fill="#FFB547" />
+        <path
+          d="M2 24c6-5 10-5 16 0s10 5 16 0 10-5 16 0 10 5 16 0 8-4 12 0"
+          fill="none"
+          stroke="#E6F4F6"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M2 31c6-4 10-4 16 0s10 4 16 0 10-4 16 0 10 4 16 0 8-3 12 0"
+          fill="none"
+          stroke="#E6F4F6"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M8 38c5-3 8-3 13 0s8 3 13 0 8-3 13 0 8 3 13 0"
+          fill="none"
+          stroke="#E6F4F6"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          opacity="0.8"
+        />
+      </svg>
+      {category ? (
+        <span className="absolute inset-x-1.5 bottom-1.5 line-clamp-2 text-center text-[0.7rem] leading-tight font-bold tracking-[0.14em] text-primary-foreground uppercase sm:bottom-1 sm:text-[0.5rem] sm:tracking-[0.06em]">
+          {category}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function EventMedia({
+  ev,
+  weekday,
+  day,
+  month,
+}: {
+  ev: PublicEvent;
+  weekday: string;
+  day: number;
+  month: string;
+}) {
+  const src = ev.imageUrl.trim();
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showPhoto = src !== "" && failedSrc !== src;
+  return (
+    <div className="relative min-w-0 sm:ml-4 sm:w-24 sm:shrink-0 sm:self-center">
+      {showPhoto ? (
+        <img
+          src={src}
+          alt=""
+          width={940}
+          height={529}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailedSrc(src)}
+          style={{ objectPosition: objectPositionFromImageUrl(src) }}
+          className={cn(mediaFrame, "object-cover")}
+        />
+      ) : (
+        <EventImageFallback category={ev.categories[0] ?? ""} />
+      )}
+      <div className="absolute top-3 left-3 z-10 flex flex-col items-center rounded-lg bg-white px-2.5 py-1.5 text-[#8a2c14] shadow-md sm:hidden">
+        <span className="text-[0.65rem] leading-none font-bold tracking-[0.12em] uppercase">
+          {weekday}
+        </span>
+        <span className="mt-0.5 font-heading text-2xl leading-none font-semibold">
+          {day}
+        </span>
+        <span className="mt-0.5 text-[0.65rem] leading-none font-bold tracking-[0.12em] uppercase">
+          {month}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
   const { weekday, day, month } = dateParts(ev.startDate);
   const rel = relativeDayLabel(ev.startDate, today);
   return (
-    <li>
+    <li className="min-w-0">
       <Link
         to={`/events/${encodeURIComponent(ev.key)}`}
-        className="group flex overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_oklch(0.88_0.025_78)] transition hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-md"
+        className="group flex w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_oklch(0.88_0.025_78)] transition hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-md sm:flex-row"
         data-testid="event-card"
       >
-        <div className="ticket-stub flex w-[4.5rem] shrink-0 flex-col items-center justify-center bg-sunset-soft py-4 text-sunset-ink sm:w-20">
+        <div className="ticket-stub hidden w-20 shrink-0 flex-col items-center justify-center bg-sunset-soft py-4 text-sunset-ink sm:flex">
           <span className="text-[0.7rem] font-bold tracking-[0.12em] uppercase">
             {weekday}
           </span>
@@ -131,6 +230,7 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
             {month}
           </span>
         </div>
+        <EventMedia ev={ev} weekday={weekday} day={day} month={month} />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
             {rel ? (
@@ -152,7 +252,7 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
               </span>
             ) : null}
           </div>
-          <h3 className="font-heading text-lg leading-snug font-semibold text-balance group-hover:text-primary">
+          <h3 className="font-heading text-xl leading-snug font-semibold text-balance group-hover:text-primary sm:text-lg">
             {ev.name}
           </h3>
           <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
@@ -170,9 +270,9 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
             {!ev.isFree && ev.price ? ` · ${ev.price}` : ""}
           </p>
         </div>
-        <div className="hidden items-center pr-5 sm:flex">
+        <div className="flex min-h-12 shrink-0 items-center border-t px-4 sm:min-h-0 sm:self-center sm:border-0 sm:px-0 sm:pr-5">
           <span className="inline-flex items-center gap-1 text-sm font-bold text-primary">
-            View details{" "}
+            <span className="sm:max-[900px]:sr-only">View details</span>
             <ArrowRight
               className="size-4 transition group-hover:translate-x-0.5"
               aria-hidden
