@@ -59,9 +59,17 @@ export type Filters = {
   family: boolean;
 };
 
+export function eventEndDate(ev: PublicEvent): string {
+  return ev.endDate && ev.endDate >= ev.startDate ? ev.endDate : ev.startDate;
+}
+
+/** True while a multi-day event has already started and has not ended yet. */
+export function isOngoing(ev: PublicEvent, today: string): boolean {
+  return ev.startDate < today && eventEndDate(ev) >= today;
+}
+
 function overlaps(ev: PublicEvent, start: string, end: string): boolean {
-  const evEnd = ev.endDate && ev.endDate >= ev.startDate ? ev.endDate : ev.startDate;
-  return ev.startDate <= end && evEnd >= start;
+  return ev.startDate <= end && eventEndDate(ev) >= start;
 }
 
 export function applyFilters(
@@ -70,7 +78,9 @@ export function applyFilters(
   today: string,
 ): PublicEvent[] {
   const q = f.q.trim().toLowerCase();
-  const window = f.on ? ([f.on, f.on] as [string, string]) : dateWindow(f.date, today);
+  const window = f.on
+    ? ([f.on, f.on] as [string, string])
+    : dateWindow(f.date, today);
   return events.filter(ev => {
     if (window && !overlaps(ev, window[0], window[1])) return false;
     if (f.category && !ev.categories.includes(f.category)) return false;
@@ -104,7 +114,10 @@ const utcDate = (iso: string) => {
 export function dateParts(iso: string) {
   const dt = utcDate(iso);
   return {
-    weekday: dt.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+    weekday: dt.toLocaleDateString("en-US", {
+      weekday: "short",
+      timeZone: "UTC",
+    }),
     day: dt.getUTCDate(),
     month: dt.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }),
   };
@@ -128,10 +141,21 @@ export function shortDate(iso: string): string {
   });
 }
 
-export function dateRangeLabel(ev: PublicEvent): string {
+export function dateRangeLabel(ev: PublicEvent, today?: string): string {
+  if (today && isOngoing(ev, today))
+    return `Ongoing through ${shortDate(eventEndDate(ev))}`;
   if (ev.endDate && ev.endDate > ev.startDate)
     return `${shortDate(ev.startDate)} – ${shortDate(ev.endDate)}`;
   return longDate(ev.startDate);
+}
+
+/** Compact date line for event cards. */
+export function cardDateLabel(ev: PublicEvent, today: string): string {
+  if (isOngoing(ev, today))
+    return `Ongoing through ${shortDate(eventEndDate(ev))}`;
+  if (ev.endDate && ev.endDate > ev.startDate)
+    return `${shortDate(ev.startDate)} – ${shortDate(ev.endDate)}`;
+  return shortDate(ev.startDate);
 }
 
 export function relativeDayLabel(iso: string, today: string): string | null {
@@ -153,7 +177,10 @@ function parseTimes(time: string): [number, number][] {
 }
 
 const icsEscape = (s: string) =>
-  s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
+  s
+    .replace(/\\/g, "\\\\")
+    .replace(/\n/g, "\\n")
+    .replace(/([,;])/g, "\\$1");
 
 /** Build an .ics file for "Add to calendar". */
 export function buildIcs(ev: PublicEvent, pageUrl: string): string {

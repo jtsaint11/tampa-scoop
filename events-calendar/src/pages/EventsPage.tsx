@@ -15,12 +15,13 @@ import { SignupBanner } from "@/components/site/ScoopNav";
 import { useEvents } from "@/hooks/useEvents";
 import {
   applyFilters,
+  cardDateLabel,
   DATE_FILTERS,
   type DateFilter,
   dateParts,
   type Filters,
+  isOngoing,
   relativeDayLabel,
-  shortDate,
 } from "@/lib/events";
 import { objectPositionFromImageUrl } from "@/lib/imageFocal";
 import { cn } from "@/lib/utils";
@@ -211,7 +212,9 @@ function EventMedia({
 
 export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
   const { weekday, day, month } = dateParts(ev.startDate);
-  const rel = relativeDayLabel(ev.startDate, today);
+  const rel = isOngoing(ev, today)
+    ? "Ongoing"
+    : relativeDayLabel(ev.startDate, today);
   return (
     <li className="min-w-0">
       <Link
@@ -263,9 +266,7 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
             </span>
           </p>
           <p className="text-sm text-muted-foreground">
-            {ev.endDate && ev.endDate > ev.startDate
-              ? `${shortDate(ev.startDate)} – ${shortDate(ev.endDate)}`
-              : shortDate(ev.startDate)}
+            {cardDateLabel(ev, today)}
             {ev.time ? ` · ${ev.time}` : ""}
             {!ev.isFree && ev.price ? ` · ${ev.price}` : ""}
           </p>

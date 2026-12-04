@@ -33,7 +33,7 @@ Smartsheet workspace **"Tampa Scoop"** (id `4264547688179588`). Sheet IDs are ha
 Rows are read by **column title**, so renaming a column breaks the app that uses it.
 
 ### Events calendar
-- **Reads `Events`** (`convex/events.ts`): only rows with `Status` = `Approved`, `Cancelled` not ticked, and `Start Date` today or later (America/New_York). Columns used: Event ID, Event Name, Slug, Organizer, Venue, Address, Neighborhood, Neighborhood/ZIP, Start Date, Time, Category, Description, Ticket Price / Free, Is Free, Ticket URL, Image URL. Cached in Convex for **5 minutes**.
+- **Reads `Events`** (`convex/events.ts`): only rows with `Status` = `Approved`, `Cancelled` not ticked, and (`End Date` if present, otherwise `Start Date`) on or after today (America/New_York). Multi-day and recurring events stay listed until their last day. Columns used: Event ID, Event Name, Slug, Organizer, Venue, Address, Neighborhood, Neighborhood/ZIP, Start Date, Time, Category, Description, Ticket Price / Free, Is Free, Ticket URL, Image URL. Cached in Convex for **5 minutes**.
 - **Writes `Event Submissions`** (`convex/submissions.ts`): adds one row per public submission with `Status` = `Pending Review`. Columns: Event Name, Organizer, Venue, Address, Neighborhood/ZIP, Start Date, End Date, Time, Category, Description, Ticket Price / Free, Ticket URL, Image URL, Source, Status, Date Verified, Featured, Submitter Name, Submitter Email, Submitted At, Review Notes, Submission ID, Accuracy & Rights Confirmed, Marketing Opt-in, Possible Duplicate, Spam Flag, Neighborhood. Rate-limited; nothing is published until a human sets Status=Approved and copies it to Events.
 
 ### Directory

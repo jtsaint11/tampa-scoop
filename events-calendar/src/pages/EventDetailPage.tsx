@@ -10,7 +10,13 @@ import {
 } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { useEvents } from "@/hooks/useEvents";
-import { dateParts, dateRangeLabel, downloadIcs, longDate } from "@/lib/events";
+import {
+  dateParts,
+  dateRangeLabel,
+  downloadIcs,
+  isOngoing,
+  longDate,
+} from "@/lib/events";
 import { EventCard } from "./EventsPage";
 
 function Row({
@@ -105,6 +111,11 @@ export function EventDetailPage() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+                {isOngoing(ev, today) ? (
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-primary-foreground">
+                    Ongoing
+                  </span>
+                ) : null}
                 {ev.categories.map(c => (
                   <span
                     key={c}
@@ -147,7 +158,7 @@ export function EventDetailPage() {
         <aside className="h-fit rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
           <dl className="divide-y">
             <Row icon={Clock} label="When">
-              {dateRangeLabel(ev)}
+              {dateRangeLabel(ev, today)}
               {ev.time ? (
                 <div className="text-muted-foreground">{ev.time} (Eastern)</div>
               ) : null}

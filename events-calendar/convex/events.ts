@@ -73,9 +73,7 @@ export function toPublicEvent(row: Row): PublicEvent | null {
       .filter(Boolean),
     description: cell(row, "Description"),
     price,
-    isFree: isFreeCell
-      ? isTruthyCell(isFreeCell)
-      : /\bfree\b/i.test(price),
+    isFree: isFreeCell ? isTruthyCell(isFreeCell) : /\bfree\b/i.test(price),
     familyFriendly: isTruthyCell(row["Family Friendly"]),
     ticketUrl: /^https?:\/\//i.test(cell(row, "Ticket URL"))
       ? cell(row, "Ticket URL")
@@ -157,10 +155,27 @@ const eventValidator = v.object({
   dateVerified: v.string(),
 });
 
+/** Inclusive end date: End Date if present and not before Start Date, else Start Date. */
+export function eventEndDate(ev: {
+  startDate: string;
+  endDate: string;
+}): string {
+  return ev.endDate && ev.endDate >= ev.startDate ? ev.endDate : ev.startDate;
+}
+
+/** Keep an event while (End Date if present, else Start Date) is on or after today. */
+export function isStillHappening(
+  ev: { startDate: string; endDate: string },
+  today: string,
+): boolean {
+  return eventEndDate(ev) >= today;
+}
+
 /**
- * PUBLIC (anonymous) read: approved, upcoming events from the Events tab.
+ * PUBLIC (anonymous) read: approved, upcoming or still-running events from the Events tab.
  * Approved by the user as one of the two anonymous actions.
- * Only Status = Approved, not Cancelled, Start Date >= today (America/New_York).
+ * Only Status = Approved, not Cancelled, and (End Date if present, else Start Date)
+ * on or after today (America/New_York). Sorted by start date.
  */
 export const listUpcoming = action({
   args: {},
@@ -202,7 +217,7 @@ export const listUpcoming = action({
     }
 
     const upcoming = events
-      .filter(e => e.startDate >= today)
+      .filter(e => isStillHappening(e, today))
       .sort(
         (a, b) =>
           a.startDate.localeCompare(b.startDate) ||
