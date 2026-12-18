@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { api } from "../../convex/_generated/api";
+import { compareEvents } from "../../convex/lib/priority";
 import { type PublicEvent, todayInTampa } from "../../convex/lib/tampa";
 
 type EventsState = {
@@ -37,7 +38,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       .then(r =>
         setState({
           status: "ready",
-          events: r.events,
+          events: [...r.events].sort((a, b) => compareEvents(a, b, r.today)),
           today: r.today,
           fetchedAt: r.fetchedAt,
           stale: r.stale,

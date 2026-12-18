@@ -61,10 +61,41 @@ async function ssFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return JSON.parse(safe) as T;
 }
 
+type RawCell = {
+  columnId: string;
+  value?: unknown;
+  hyperlink?: { url?: string };
+};
+
 type RawSheet = {
   columns: { id: string; title: string; type: string }[];
-  rows: { id: string; rowNumber: number; cells: { columnId: string; value?: unknown }[] }[];
+  rows: { id: string; rowNumber: number; cells: RawCell[] }[];
 };
+
+/** Columns whose real target is the hyperlink when the visible text is not a URL. */
+const URLISH_COLUMN = /image|photo|picture|\burl\b/i;
+
+/**
+ * Cell text for a sheet read. Checkboxes become TRUE/FALSE.
+ * On URL and image columns, a Smartsheet hyperlink is kept when the
+ * visible value is blank or is not itself an http(s) URL. Other columns
+ * keep their visible text, so a linked event name stays the name.
+ */
+export function sheetCellText(title: string, cell: RawCell): string {
+  const link = cell.hyperlink?.url?.trim() ?? "";
+  const value = cell.value;
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+  if (value && typeof value === "object") {
+    const url = (value as { url?: unknown }).url;
+    if (typeof url === "string" && url.trim()) return url.trim();
+  }
+  const text =
+    value === undefined || value === null ? "" : String(value).trim();
+  const textIsUrl = /^https?:\/\//i.test(text);
+  const linkIsUrl = /^https?:\/\//i.test(link);
+  if (URLISH_COLUMN.test(title) && linkIsUrl && !textIsUrl) return link;
+  return text;
+}
 
 const columnCache = new Map<string, Map<string, string>>();
 async function columnIds(sheetName: string): Promise<Map<string, string>> {
@@ -113,7 +144,7 @@ async function getSheet(sheetName: string): Promise<SsSheet> {
       const cellsByName: Record<string, unknown> = {};
       for (const c of r.cells ?? []) {
         const t = titleById.get(String(c.columnId));
-        if (t) cellsByName[t] = c.value;
+        if (t) cellsByName[t] = sheetCellText(t, c);
       }
       return { id: r.id, rowNumber: r.rowNumber, cellsByName };
     }),

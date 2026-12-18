@@ -8,16 +8,32 @@ import {
   Ticket,
   Users,
 } from "lucide-react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useEvents } from "@/hooks/useEvents";
-import {
-  dateParts,
-  dateRangeLabel,
-  downloadIcs,
-  isOngoing,
-  longDate,
-} from "@/lib/events";
-import { EventCard } from "./EventsPage";
+import { dateRangeLabel, downloadIcs, isOngoing, longDate } from "@/lib/events";
+import { objectPositionFromImageUrl } from "@/lib/imageFocal";
+import { DateStamp, EventCard } from "./EventsPage";
+
+function EventPhoto({ src }: { src: string }) {
+  const url = src.trim();
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!url || failed === url) return null;
+  return (
+    <img
+      src={url}
+      alt=""
+      width={940}
+      height={529}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(url)}
+      style={{ objectPosition: objectPositionFromImageUrl(url) }}
+      className="mt-6 aspect-[16/9] w-full rounded-2xl border object-cover"
+    />
+  );
+}
 
 function Row({
   icon: Icon,
@@ -81,7 +97,6 @@ export function EventDetailPage() {
     );
   }
 
-  const { weekday, day, month } = dateParts(ev.startDate);
   const more = events.filter(e => e.key !== ev.key).slice(0, 3);
   const mapsUrl = ev.address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${ev.venue}, ${ev.address}`)}`
@@ -98,17 +113,7 @@ export function EventDetailPage() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem]">
         <div>
           <div className="flex items-start gap-4">
-            <div className="ticket-stub flex w-20 shrink-0 flex-col items-center rounded-xl bg-sunset-soft py-3 text-sunset-ink">
-              <span className="text-xs font-bold tracking-[0.12em] uppercase">
-                {weekday}
-              </span>
-              <span className="font-heading text-4xl leading-none font-semibold">
-                {day}
-              </span>
-              <span className="text-xs font-bold tracking-[0.12em] uppercase">
-                {month}
-              </span>
-            </div>
+            <DateStamp ev={ev} today={today} variant="detail" />
             <div className="min-w-0">
               <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
                 {isOngoing(ev, today) ? (
@@ -140,14 +145,7 @@ export function EventDetailPage() {
               ) : null}
             </div>
           </div>
-          {ev.imageUrl ? (
-            <img
-              src={ev.imageUrl}
-              alt=""
-              className="mt-6 aspect-[16/9] w-full rounded-2xl border object-cover"
-              loading="lazy"
-            />
-          ) : null}
+          <EventPhoto src={ev.imageUrl} />
           {ev.description ? (
             <div className="mt-6 max-w-2xl text-lg leading-relaxed whitespace-pre-line">
               {ev.description}

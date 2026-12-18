@@ -1,13 +1,21 @@
 /** Unit tests for sheet mapping, filters and the submission row (no network). */
 import { expect, test } from "bun:test";
-import { isStillHappening, toPublicEvent } from "../convex/events";
+import {
+  imageUrlFromCell,
+  isStillHappening,
+  scoreFromCell,
+  toPublicEvent,
+} from "../convex/events";
+import { compareEvents, startMinutes } from "../convex/lib/priority";
 import { validateSubmission } from "../convex/lib/submission";
 import { normalizeSheetDate } from "../convex/lib/tampa";
+import { sheetCellText } from "../convex/sheetsGateway";
 import { buildSubmissionRow, safeText } from "../convex/submissions";
 import {
   applyFilters,
   cardDateLabel,
   dateRangeLabel,
+  dateStamp,
   dateWindow,
   isOngoing,
 } from "../src/lib/events";
@@ -181,6 +189,190 @@ test("ongoing events are labeled through their end date", () => {
   expect(cardDateLabel(running, today)).toBe("Ongoing through Jan 4");
   expect(dateRangeLabel(futureRange, today)).toBe("Mar 4 – Mar 14");
   expect(cardDateLabel(futureRange, today)).toBe("Mar 4 – Mar 14");
+  expect(dateStamp(running, today)).toEqual({
+    ongoing: true,
+    kicker: "",
+    main: "Ongoing",
+    sub: "thru Jan 4",
+  });
+  expect(dateStamp(futureRange, today)).toMatchObject({
+    ongoing: false,
+    main: "4",
+    sub: "Mar",
+  });
+});
+
+test("timely events lead, ongoing series follow, score only breaks ties", () => {
+  const today = "2026-12-18";
+  const ybor = toPublicEvent({
+    ...base,
+    "Event Name": "Ybor City Saturday Market (weekly)",
+    "Start Date": "2026-10-31",
+    "End Date": "2026-12-26",
+    Time: "Saturdays 9 AM-3 PM",
+  })!;
+  const town = toPublicEvent({
+    ...base,
+    "Event Name": "Busch Gardens Christmas Town",
+    "Start Date": "2026-11-13",
+    "End Date": "2027-01-04",
+    Time: "Select nights",
+  })!;
+  const tonight = toPublicEvent({
+    ...base,
+    "Event Name": "Underoath",
+    "Start Date": "2026-12-18",
+    "End Date": "2026-12-18",
+    Time: "6:30 PM",
+  })!;
+  const parade = toPublicEvent({
+    ...base,
+    "Event Name": "Holiday Lighted Boat Parade",
+    "Start Date": "2026-12-19",
+    Time: "6:15 PM",
+  })!;
+  const featured = toPublicEvent({
+    ...base,
+    "Event Name": "Gasparilla Extravaganza",
+    "Start Date": "2027-01-30",
+    Featured: "TRUE",
+  })!;
+  const festival = toPublicEvent({
+    ...base,
+    "Event Name": "Florida Strawberry Festival",
+    "Start Date": "2027-03-04",
+    "End Date": "2027-03-14",
+    Time: "Daily 10 AM - 11 PM",
+  })!;
+  const featuredOngoing = toPublicEvent({
+    ...base,
+    "Event Name": "Featured Winter Village",
+    "Start Date": "2026-12-07",
+    "End Date": "2027-01-03",
+    Featured: "YES",
+  })!;
+  const names = [
+    ybor,
+    town,
+    tonight,
+    parade,
+    featured,
+    festival,
+    featuredOngoing,
+  ]
+    .sort((a, b) => compareEvents(a, b, today))
+    .map(event => event.name);
+  expect(names).toEqual([
+    "Underoath",
+    "Holiday Lighted Boat Parade",
+    "Gasparilla Extravaganza",
+    "Florida Strawberry Festival",
+    "Featured Winter Village",
+    "Ybor City Saturday Market (weekly)",
+    "Busch Gardens Christmas Town",
+  ]);
+  const plain = toPublicEvent({
+    ...base,
+    "Event Name": "Plain show",
+    "Start Date": "2026-12-20",
+    Time: "7 PM",
+    Featured: "FALSE",
+  })!;
+  const star = toPublicEvent({
+    ...base,
+    "Event Name": "Star show",
+    "Start Date": "2026-12-20",
+    Time: "7 PM",
+    Featured: "TRUE",
+  })!;
+  expect(
+    [plain, star]
+      .sort((a, b) => compareEvents(a, b, today))
+      .map(event => event.name),
+  ).toEqual(["Star show", "Plain show"]);
+
+  const small = toPublicEvent({
+    ...base,
+    "Event Name": "Small show",
+    "Start Date": "2026-12-20",
+    Score: "1",
+  })!;
+  const big = toPublicEvent({
+    ...base,
+    "Event Name": "Big show",
+    "Start Date": "2026-12-20",
+    Score: "9",
+  })!;
+  const later = toPublicEvent({
+    ...base,
+    "Event Name": "Later show",
+    "Start Date": "2026-12-21",
+    Score: "100",
+  })!;
+  expect(
+    [small, later, big]
+      .sort((a, b) => compareEvents(a, b, today))
+      .map(event => event.name),
+  ).toEqual(["Big show", "Small show", "Later show"]);
+  const bowl = toPublicEvent({
+    ...base,
+    "Event Name": "Gasparilla Bowl",
+    "Start Date": "2026-12-18",
+    Time: "Kickoff 2:30 PM (gates 1 PM)",
+  })!;
+  const late = toPublicEvent({
+    ...base,
+    "Event Name": "Late show",
+    "Start Date": "2026-12-18",
+    Time: "8 PM",
+  })!;
+  expect(startMinutes("Kickoff 2:30 PM (gates 1 PM)")).toBe(14 * 60 + 30);
+  expect(startMinutes("12:00 AM")).toBe(0);
+  expect(startMinutes("12 PM")).toBe(12 * 60);
+  expect(
+    [late, tonight, bowl]
+      .sort((a, b) => compareEvents(a, b, today))
+      .map(event => event.name),
+  ).toEqual(["Gasparilla Bowl", "Underoath", "Late show"]);
+  expect(scoreFromCell("")).toBe(0);
+  expect(scoreFromCell("nope")).toBe(0);
+  expect(toPublicEvent({ ...base, Featured: "featured" })?.featured).toBe(true);
+});
+
+test("image URLs are kept when the cell is a real picture link", () => {
+  const url = "https://img.evbuc.com/a.jpg?w=940";
+  expect(toPublicEvent({ ...base, "Image URL": url })?.imageUrl).toBe(url);
+  expect(toPublicEvent({ ...base, "Image URL": `  '${url}  ` })?.imageUrl).toBe(
+    url,
+  );
+  expect(
+    toPublicEvent({
+      ...base,
+      "Image URL": `see ${url}.`,
+    })?.imageUrl,
+  ).toBe(url);
+  expect(
+    toPublicEvent({
+      ...base,
+      "Image URL": "",
+      Photo: "http://cdn.example/p.jpg",
+    })?.imageUrl,
+  ).toBe("https://cdn.example/p.jpg");
+  expect(toPublicEvent({ ...base, "Image URL": "flyer" })?.imageUrl).toBe("");
+  expect(imageUrlFromCell(`=IMAGE("${url}")`)).toBe(url);
+  expect(
+    sheetCellText("Image URL", {
+      value: "cover",
+      hyperlink: { url },
+    }),
+  ).toBe(url);
+  expect(
+    sheetCellText("Event Name", {
+      value: "Parade",
+      hyperlink: { url: "https://example.com" },
+    }),
+  ).toBe("Parade");
+  expect(sheetCellText("Featured", { value: false })).toBe("FALSE");
 });
 
 const input = {
