@@ -1,9 +1,12 @@
+import { eventEndDate, isOngoing } from "../../convex/lib/priority";
 import {
   addDays,
   type PublicEvent,
   TIME_ZONE,
   weekday,
 } from "../../convex/lib/tampa";
+
+export { eventEndDate, isOngoing };
 
 export type DateFilter =
   | "all"
@@ -58,15 +61,6 @@ export type Filters = {
   free: boolean;
   family: boolean;
 };
-
-export function eventEndDate(ev: PublicEvent): string {
-  return ev.endDate && ev.endDate >= ev.startDate ? ev.endDate : ev.startDate;
-}
-
-/** True while a multi-day event has already started and has not ended yet. */
-export function isOngoing(ev: PublicEvent, today: string): boolean {
-  return ev.startDate < today && eventEndDate(ev) >= today;
-}
 
 function overlaps(ev: PublicEvent, start: string, end: string): boolean {
   return ev.startDate <= end && eventEndDate(ev) >= start;
@@ -156,6 +150,36 @@ export function cardDateLabel(ev: PublicEvent, today: string): string {
   if (ev.endDate && ev.endDate > ev.startDate)
     return `${shortDate(ev.startDate)} – ${shortDate(ev.endDate)}`;
   return shortDate(ev.startDate);
+}
+
+/**
+ * The big date block on a card. Ongoing events do not show the original
+ * Start Date (that date is often months ago). They show "Ongoing" and,
+ * when there is a later end date, "thru Mon D".
+ */
+export type DateStampParts = {
+  ongoing: boolean;
+  kicker: string;
+  main: string;
+  sub: string;
+};
+
+export function dateStamp(ev: PublicEvent, today: string): DateStampParts {
+  if (isOngoing(ev, today)) {
+    return {
+      ongoing: true,
+      kicker: "",
+      main: "Ongoing",
+      sub: `thru ${shortDate(eventEndDate(ev))}`,
+    };
+  }
+  const parts = dateParts(ev.startDate);
+  return {
+    ongoing: false,
+    kicker: parts.weekday,
+    main: String(parts.day),
+    sub: parts.month,
+  };
 }
 
 export function relativeDayLabel(iso: string, today: string): string | null {

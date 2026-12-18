@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, internalMutation, internalQuery } from "./_generated/server";
+import { compareEvents, eventEndDate } from "./lib/priority";
 import {
   isTruthyCell,
   NEIGHBORHOODS,
@@ -10,6 +11,8 @@ import {
 } from "./lib/tampa";
 import { EVENTS_TAB, readSheet } from "./sheetsGateway";
 
+export { eventEndDate };
+
 /** How long a read of the Events tab is reused before the sheet is re-read. */
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_KEY = "approved-events";
@@ -17,6 +20,68 @@ const CACHE_KEY = "approved-events";
 type Row = Record<string, unknown>;
 
 const cell = (row: Row, key: string) => String(row[key] ?? "").trim();
+
+/**
+ * First https URL in a cell. Accepts a bare URL, a URL buried in a note,
+ * a leading apostrophe, or an =HYPERLINK / =IMAGE formula.
+ * http:// is upgraded to https:// so the calendar (served over https)
+ * can still request it. Anything that is not a URL becomes "".
+ */
+export function imageUrlFromCell(raw: unknown): string {
+  if (raw && typeof raw === "object") {
+    const url = (raw as { url?: unknown }).url;
+    return imageUrlFromCell(url);
+  }
+  let text = String(raw ?? "").trim();
+  if (text.startsWith("'")) text = text.slice(1).trim();
+  const formula = text.match(/^=(?:HYPERLINK|IMAGE)\(\s*"([^"]+)"/i);
+  if (formula) text = formula[1].trim();
+  const match = text.match(/https?:\/\/[^\s<>"']+/i);
+  if (!match) return "";
+  let url = match[0].replace(/[),.;]+$/, "");
+  if (url.length > 2000) return "";
+  if (/^http:\/\//i.test(url)) url = `https://${url.slice("http://".length)}`;
+  return url;
+}
+
+/** Image columns, first match wins. "Image URL" is the Events sheet column. */
+const IMAGE_COLUMNS = [
+  "Image URL",
+  "Image",
+  "Event Image",
+  "Photo URL",
+  "Photo",
+  "Picture URL",
+  "Picture",
+] as const;
+
+function imageUrlFromRow(row: Row): string {
+  for (const key of IMAGE_COLUMNS) {
+    const url = imageUrlFromCell(row[key]);
+    if (url) return url;
+  }
+  return "";
+}
+
+function isFeaturedCell(raw: unknown): boolean {
+  if (isTruthyCell(raw)) return true;
+  return (
+    String(raw ?? "")
+      .trim()
+      .toLowerCase() === "featured"
+  );
+}
+
+/** Blank, missing, or non-numeric Score is 0. Higher numbers rank first on a tie. */
+export function scoreFromCell(raw: unknown): number {
+  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  const text = String(raw ?? "")
+    .trim()
+    .replace(/,/g, "");
+  if (!text) return 0;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : 0;
+}
 
 function slugify(s: string): string {
   return s
@@ -78,10 +143,9 @@ export function toPublicEvent(row: Row): PublicEvent | null {
     ticketUrl: /^https?:\/\//i.test(cell(row, "Ticket URL"))
       ? cell(row, "Ticket URL")
       : "",
-    imageUrl: /^https:\/\//i.test(cell(row, "Image URL"))
-      ? cell(row, "Image URL")
-      : "",
-    featured: isTruthyCell(row.Featured),
+    imageUrl: imageUrlFromRow(row),
+    featured: isFeaturedCell(row.Featured),
+    score: scoreFromCell(row.Score),
     dateVerified: normalizeSheetDate(row["Date Verified"]),
   };
 }
@@ -152,15 +216,21 @@ const eventValidator = v.object({
   ticketUrl: v.string(),
   imageUrl: v.string(),
   featured: v.boolean(),
+  score: v.number(),
   dateVerified: v.string(),
 });
 
-/** Inclusive end date: End Date if present and not before Start Date, else Start Date. */
-export function eventEndDate(ev: {
-  startDate: string;
-  endDate: string;
-}): string {
-  return ev.endDate && ev.endDate >= ev.startDate ? ev.endDate : ev.startDate;
+/** Older cache rows predate Score. Fill defaults before the return validator. */
+function coerceEvents(events: PublicEvent[]): PublicEvent[] {
+  return events.map(event => ({
+    ...event,
+    featured: event.featured === true,
+    score:
+      typeof event.score === "number" && Number.isFinite(event.score)
+        ? event.score
+        : 0,
+    imageUrl: typeof event.imageUrl === "string" ? event.imageUrl : "",
+  }));
 }
 
 /** Keep an event while (End Date if present, else Start Date) is on or after today. */
@@ -175,7 +245,10 @@ export function isStillHappening(
  * PUBLIC (anonymous) read: approved, upcoming or still-running events from the Events tab.
  * Approved by the user as one of the two anonymous actions.
  * Only Status = Approved, not Cancelled, and (End Date if present, else Start Date)
- * on or after today (America/New_York). Sorted by start date.
+ * on or after today (America/New_York).
+ * Order: timely events soonest-first (Featured and Score break ties only),
+ * then ongoing events whose Start Date is already in the past.
+ * See convex/lib/priority.ts.
  */
 export const listUpcoming = action({
   args: {},
@@ -216,14 +289,9 @@ export const listUpcoming = action({
       }
     }
 
-    const upcoming = events
+    const upcoming = coerceEvents(events)
       .filter(e => isStillHappening(e, today))
-      .sort(
-        (a, b) =>
-          a.startDate.localeCompare(b.startDate) ||
-          a.time.localeCompare(b.time) ||
-          a.name.localeCompare(b.name),
-      );
+      .sort((a, b) => compareEvents(a, b, today));
     return { events: upcoming, today, fetchedAt, stale, error };
   },
 });

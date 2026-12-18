@@ -54,6 +54,8 @@ export type PublicEvent = {
   ticketUrl: string;
   imageUrl: string;
   featured: boolean;
+  /** Higher Score wins ties on the same date. 0 when the column is blank. */
+  score: number;
   dateVerified: string;
 };
 

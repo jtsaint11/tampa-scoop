@@ -18,7 +18,7 @@ import {
   cardDateLabel,
   DATE_FILTERS,
   type DateFilter,
-  dateParts,
+  dateStamp,
   type Filters,
   isOngoing,
   relativeDayLabel,
@@ -163,17 +163,53 @@ function EventImageFallback({ category }: { category: string }) {
   );
 }
 
-function EventMedia({
+export function DateStamp({
   ev,
-  weekday,
-  day,
-  month,
+  today,
+  variant,
 }: {
   ev: PublicEvent;
-  weekday: string;
-  day: number;
-  month: string;
+  today: string;
+  variant: "stub" | "overlay" | "detail";
 }) {
+  const stamp = dateStamp(ev, today);
+  const shell = {
+    stub: "ticket-stub hidden w-20 shrink-0 flex-col items-center justify-center bg-sunset-soft py-4 text-sunset-ink sm:flex",
+    overlay:
+      "absolute top-3 left-3 z-10 flex flex-col items-center rounded-lg bg-white px-2.5 py-1.5 text-[#8a2c14] shadow-md sm:hidden",
+    detail:
+      "ticket-stub flex w-20 shrink-0 flex-col items-center rounded-xl bg-sunset-soft py-3 text-sunset-ink",
+  }[variant];
+  const kicker =
+    variant === "overlay"
+      ? "text-[0.65rem] leading-none font-bold tracking-[0.12em] uppercase"
+      : variant === "detail"
+        ? "text-xs font-bold tracking-[0.12em] uppercase"
+        : "text-[0.7rem] font-bold tracking-[0.12em] uppercase";
+  const main = stamp.ongoing
+    ? "px-1 text-center font-heading text-[0.95rem] leading-tight font-semibold"
+    : variant === "overlay"
+      ? "mt-0.5 font-heading text-2xl leading-none font-semibold"
+      : variant === "detail"
+        ? "font-heading text-4xl leading-none font-semibold"
+        : "font-heading text-3xl leading-none font-semibold";
+  const sub = stamp.ongoing
+    ? "mt-1 text-center text-[0.65rem] leading-tight font-bold"
+    : variant === "overlay"
+      ? "mt-0.5 text-[0.65rem] leading-none font-bold tracking-[0.12em] uppercase"
+      : variant === "detail"
+        ? "text-xs font-bold tracking-[0.12em] uppercase"
+        : "text-[0.7rem] font-bold tracking-[0.12em] uppercase";
+  return (
+    <div className={shell}>
+      {stamp.kicker ? <span className={kicker}>{stamp.kicker}</span> : null}
+      <span className={main}>{stamp.main}</span>
+      {stamp.sub ? <span className={sub}>{stamp.sub}</span> : null}
+    </div>
+  );
+}
+
+function EventMedia({ ev, today }: { ev: PublicEvent; today: string }) {
   const src = ev.imageUrl.trim();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showPhoto = src !== "" && failedSrc !== src;
@@ -195,23 +231,12 @@ function EventMedia({
       ) : (
         <EventImageFallback category={ev.categories[0] ?? ""} />
       )}
-      <div className="absolute top-3 left-3 z-10 flex flex-col items-center rounded-lg bg-white px-2.5 py-1.5 text-[#8a2c14] shadow-md sm:hidden">
-        <span className="text-[0.65rem] leading-none font-bold tracking-[0.12em] uppercase">
-          {weekday}
-        </span>
-        <span className="mt-0.5 font-heading text-2xl leading-none font-semibold">
-          {day}
-        </span>
-        <span className="mt-0.5 text-[0.65rem] leading-none font-bold tracking-[0.12em] uppercase">
-          {month}
-        </span>
-      </div>
+      <DateStamp ev={ev} today={today} variant="overlay" />
     </div>
   );
 }
 
 export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
-  const { weekday, day, month } = dateParts(ev.startDate);
   const rel = isOngoing(ev, today)
     ? "Ongoing"
     : relativeDayLabel(ev.startDate, today);
@@ -222,18 +247,8 @@ export function EventCard({ ev, today }: { ev: PublicEvent; today: string }) {
         className="group flex w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_oklch(0.88_0.025_78)] transition hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-md sm:flex-row"
         data-testid="event-card"
       >
-        <div className="ticket-stub hidden w-20 shrink-0 flex-col items-center justify-center bg-sunset-soft py-4 text-sunset-ink sm:flex">
-          <span className="text-[0.7rem] font-bold tracking-[0.12em] uppercase">
-            {weekday}
-          </span>
-          <span className="font-heading text-3xl leading-none font-semibold">
-            {day}
-          </span>
-          <span className="text-[0.7rem] font-bold tracking-[0.12em] uppercase">
-            {month}
-          </span>
-        </div>
-        <EventMedia ev={ev} weekday={weekday} day={day} month={month} />
+        <DateStamp ev={ev} today={today} variant="stub" />
+        <EventMedia ev={ev} today={today} />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
             {rel ? (
