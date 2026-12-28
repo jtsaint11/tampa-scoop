@@ -88,7 +88,6 @@ export function applyFilters(
         ev.venue,
         ev.organizer,
         ev.neighborhood,
-        ev.address,
         ev.description,
         ...ev.categories,
       ]
@@ -206,6 +205,39 @@ const icsEscape = (s: string) =>
     .replace(/\n/g, "\\n")
     .replace(/([,;])/g, "\\$1");
 
+function publicPlaceParts(ev: {
+  venue: string;
+  neighborhood: string;
+}): string[] {
+  const venue = ev.venue.trim();
+  const neighborhood = ev.neighborhood.trim();
+  if (
+    venue &&
+    neighborhood &&
+    venue.toLowerCase() === neighborhood.toLowerCase()
+  )
+    return [venue];
+  return [venue, neighborhood].filter(Boolean);
+}
+
+/** Public place line: venue and neighborhood only, never a street address. */
+export function publicPlaceLabel(ev: {
+  venue: string;
+  neighborhood: string;
+}): string {
+  return publicPlaceParts(ev).join(", ");
+}
+
+/** Google Maps search for a listing, using venue and neighborhood names. */
+export function mapsSearchUrl(ev: {
+  venue: string;
+  neighborhood: string;
+}): string {
+  const query = publicPlaceParts(ev).join(", ");
+  if (!query) return "";
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
 /** Build an .ics file for "Add to calendar". */
 export function buildIcs(ev: PublicEvent, pageUrl: string): string {
   const times = parseTimes(ev.time);
@@ -222,7 +254,7 @@ export function buildIcs(ev: PublicEvent, pageUrl: string): string {
     dtStart = `DTSTART;VALUE=DATE:${d(ev.startDate)}`;
     dtEnd = `DTEND;VALUE=DATE:${d(addDays(ev.endDate || ev.startDate, 1))}`;
   }
-  const location = [ev.venue, ev.address].filter(Boolean).join(", ");
+  const location = publicPlaceLabel(ev);
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
