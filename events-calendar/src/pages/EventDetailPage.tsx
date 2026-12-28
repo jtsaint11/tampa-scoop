@@ -11,7 +11,13 @@ import {
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useEvents } from "@/hooks/useEvents";
-import { dateRangeLabel, downloadIcs, isOngoing, longDate } from "@/lib/events";
+import {
+  dateRangeLabel,
+  downloadIcs,
+  isOngoing,
+  longDate,
+  mapsSearchUrl,
+} from "@/lib/events";
 import { objectPositionFromImageUrl } from "@/lib/imageFocal";
 import { DateStamp, EventCard } from "./EventsPage";
 
@@ -98,9 +104,8 @@ export function EventDetailPage() {
   }
 
   const more = events.filter(e => e.key !== ev.key).slice(0, 3);
-  const mapsUrl = ev.address
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${ev.venue}, ${ev.address}`)}`
-    : "";
+  const mapsUrl = mapsSearchUrl(ev);
+  const mapsLabel = ev.venue || ev.neighborhood;
 
   return (
     <article className="container py-8 sm:py-12">
@@ -162,24 +167,19 @@ export function EventDetailPage() {
               ) : null}
             </Row>
             <Row icon={MapPin} label="Where">
-              {ev.venue}
-              {ev.address ? (
-                <div className="text-muted-foreground">
-                  {mapsUrl ? (
-                    <a
-                      href={mapsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:underline"
-                    >
-                      {ev.address}
-                    </a>
-                  ) : (
-                    ev.address
-                  )}
-                </div>
-              ) : null}
-              {ev.neighborhood ? (
+              {mapsUrl && mapsLabel ? (
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:underline"
+                >
+                  {mapsLabel}
+                </a>
+              ) : (
+                ev.venue
+              )}
+              {ev.neighborhood && ev.neighborhood !== ev.venue ? (
                 <div className="text-muted-foreground">{ev.neighborhood}</div>
               ) : null}
             </Row>

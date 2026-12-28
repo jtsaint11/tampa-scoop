@@ -16,6 +16,8 @@ await runPublicTest("Events page (desktop)", async ({ page, goto, shot, errors }
     assert(await page.getByTestId("event-card").count() === 0, "no invented events");
   } else {
     assert(await page.getByTestId("event-card").count() > 0, "cards rendered");
+    const cardText = (await page.getByTestId("event-card").first().textContent()) ?? "";
+    assert(!/\d{1,5}\s+\S+\s+(Ave|Avenue|St|Street|Blvd|Dr|Drive|Rd|Hwy)\b/i.test(cardText), "event cards do not show a street address");
   }
   assert(await page.getByTestId("submit-cta").first().isVisible(), "submit CTA visible above the fold");
 
@@ -39,6 +41,9 @@ await runPublicTest("Events page (desktop)", async ({ page, goto, shot, errors }
   // Guides section links into filtered views.
   await page.locator("#guides").scrollIntoViewIfNeeded();
   assert(await page.locator("#guides a").count() === 6, "6 guide cards");
+  const yborBlurb = (await page.getByRole("link", { name: /Ybor City nights/ }).textContent()) ?? "";
+  assert(yborBlurb.includes("Ybor City"), "Ybor guide names the neighborhood");
+  assert(!/7th Avenue|7th Ave/i.test(yborBlurb), "Ybor guide does not use a street name as the location");
   await page.getByRole("link", { name: /Live music in Tampa/ }).click();
   await page.waitForTimeout(400);
   assert(new URL(page.url()).searchParams.get("category") === "Live Music", "guide applies filter");
@@ -49,6 +54,21 @@ await runPublicTest("Events page (desktop)", async ({ page, goto, shot, errors }
   // Submit entry point navigates to the form.
   await page.getByTestId("submit-cta").first().click();
   await page.getByRole("heading", { name: "Submit Your Tampa Event" }).waitFor();
+
+  // A real listing shows venue and neighborhood, never a street address.
+  await goto("/");
+  await page.getByTestId("event-count").getByText(/upcoming event/).waitFor({ timeout: 30000 });
+  if (await page.getByTestId("event-card").count()) {
+    await page.getByTestId("event-card").first().click();
+    await page.getByText("Where", { exact: true }).waitFor({ timeout: 30000 });
+    const where = (await page.locator("aside").textContent()) ?? "";
+    assert(!/\d{1,5}\s+\S+\s+(Ave|Avenue|St|Street|Blvd|Dr|Drive|Rd|Hwy)\b/i.test(where), "event detail Where section does not show a street address");
+    const maps = page.locator('aside a[href*="google.com/maps"]');
+    if (await maps.count()) {
+      const mapsText = (await maps.first().textContent()) ?? "";
+      assert(!/\d{1,5}\s+\S+\s+(Ave|Avenue|St|Street|Blvd|Dr|Drive|Rd|Hwy)\b/i.test(mapsText), "maps link text is a venue or neighborhood name");
+    }
+  }
 
   // Unknown event key shows a friendly not-found, never a fake event.
   await goto("/events/does-not-exist");

@@ -13,11 +13,14 @@ import { sheetCellText } from "../convex/sheetsGateway";
 import { buildSubmissionRow, safeText } from "../convex/submissions";
 import {
   applyFilters,
+  buildIcs,
   cardDateLabel,
   dateRangeLabel,
   dateStamp,
   dateWindow,
   isOngoing,
+  mapsSearchUrl,
+  publicPlaceLabel,
 } from "../src/lib/events";
 
 const base = {
@@ -93,6 +96,37 @@ test("filters", () => {
   expect(
     applyFilters([ev], { ...f, q: "sample venue" }, "2026-10-12"),
   ).toHaveLength(1);
+  expect(
+    applyFilters(
+      [{ ...ev, address: "1600 E 7th Ave, Tampa, FL 33605" }],
+      { ...f, q: "7th Ave" },
+      "2026-10-12",
+    ),
+  ).toHaveLength(0);
+});
+
+test("public place labels and calendar files use venue and neighborhood, not street addresses", () => {
+  const ev = toPublicEvent({
+    ...base,
+    Address: "1600 E 7th Ave, Tampa, FL 33605",
+    Venue: "Centro Ybor",
+    Neighborhood: "Ybor City",
+  })!;
+  expect(publicPlaceLabel(ev)).toBe("Centro Ybor, Ybor City");
+  expect(
+    publicPlaceLabel({ venue: "Ybor City", neighborhood: "Ybor City" }),
+  ).toBe("Ybor City");
+  expect(mapsSearchUrl(ev)).toContain(
+    encodeURIComponent("Centro Ybor, Ybor City"),
+  );
+  expect(
+    mapsSearchUrl({ venue: "Ybor City", neighborhood: "Ybor City" }),
+  ).toContain(encodeURIComponent("Ybor City"));
+  expect(mapsSearchUrl(ev)).not.toContain("7th");
+  const ics = buildIcs(ev, "https://thetampascoop.com/events/example");
+  expect(ics).toContain("LOCATION:Centro Ybor\\, Ybor City");
+  expect(ics).not.toContain("7th");
+  expect(ics).not.toContain("1600");
 });
 
 test("listUpcoming keeps multi-day events through End Date, not just Start Date", () => {

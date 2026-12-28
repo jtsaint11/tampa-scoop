@@ -397,7 +397,7 @@ const GUIDES: { title: string; blurb: string; to: string; tag: string }[] = [
   },
   {
     title: "Ybor City nights",
-    blurb: "Nightlife and late shows on 7th Avenue and nearby.",
+    blurb: "Nightlife and late shows in Ybor City.",
     to: "/?neighborhood=Ybor+City",
     tag: "Ybor City",
   },
