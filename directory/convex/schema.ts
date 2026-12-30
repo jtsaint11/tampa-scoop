@@ -11,6 +11,7 @@ import { v } from "convex/values";
  *   the Sheets API. Overwritten on every refresh.
  * - quoteLog: hashed keys + timestamps for rate limiting and duplicate checks.
  *   No quote content (names, emails, job details) is stored here.
+ * - claimLog: same pattern as quoteLog, for listing claim requests.
  * - rowClaims: which Quote Requests row number a request is writing to, so two
  *   simultaneous requests never target the same sheet row.
  */
@@ -21,6 +22,11 @@ const schema = defineSchema({
     payload: v.string(),
   }).index("by_key", ["key"]),
   quoteLog: defineTable({
+    keyHash: v.string(),
+    kind: v.string(),
+    at: v.number(),
+  }).index("by_kind_key_at", ["kind", "keyHash", "at"]),
+  claimLog: defineTable({
     keyHash: v.string(),
     kind: v.string(),
     at: v.number(),

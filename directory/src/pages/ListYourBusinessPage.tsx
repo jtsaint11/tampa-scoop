@@ -1,14 +1,20 @@
 import { ArrowLeft } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Eyebrow } from "@/components/site/bits";
+import { ClaimForm } from "@/components/site/ClaimForm";
 import { HowItWorks } from "@/pages/HomePage";
 
 /**
- * Explains how businesses get listed. There is no sign-up form yet: the site
- * only writes quote requests. Listings are added by the editor in the sheet.
+ * Explains how businesses get listed. Claim requests write to Smartsheet;
+ * new listings are still added by the editor in the sheet.
  */
 export function ListYourBusinessPage() {
   const card = "scroll-mt-24 rounded-2xl border bg-card p-6";
+  const [params] = useSearchParams();
+  const initialSlug = params.get("slug") ?? params.get("business") ?? "";
+  const initialName = params.get("name") ?? "";
+  const initialId = params.get("id") ?? "";
+
   return (
     <div className="paper-grain">
       <div className="container py-8 sm:py-12">
@@ -39,15 +45,15 @@ export function ListYourBusinessPage() {
               soon; until then our editors add businesses as they verify them.
             </p>
           </div>
-          <div id="claim" className={card}>
+          <div className={card}>
             <h2 className="font-heading text-xl font-semibold">
               Claim your listing
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Already listed? Claimed listings show a{" "}
               <strong className="text-primary">Claimed</strong> badge and can
-              switch on free quote requests from Tampa readers. Claiming opens
-              with sign-up.
+              switch on free quote requests from Tampa readers. Send a claim
+              request below and we'll verify it by hand.
             </p>
           </div>
           <div id="correct" className={card}>
@@ -58,6 +64,13 @@ export function ListYourBusinessPage() {
               updated.
             </p>
           </div>
+        </div>
+        <div id="claim" className="mt-8 scroll-mt-24">
+          <ClaimForm
+            initialSlug={initialSlug}
+            initialName={initialName}
+            initialId={initialId}
+          />
         </div>
       </div>
       <HowItWorks />

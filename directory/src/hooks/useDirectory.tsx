@@ -46,7 +46,10 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
       .then(r =>
         setState({
           status: "ready",
-          ...withFixture(r.categories, r.businesses),
+          ...withFixture(
+            r.categories,
+            r.businesses.map(b => ({ ...b, businessId: b.businessId ?? "" })),
+          ),
           fetchedAt: r.fetchedAt,
           stale: r.stale,
         }),

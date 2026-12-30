@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as claims from "../claims.js";
 import type * as constants from "../constants.js";
 import type * as directory from "../directory.js";
 import type * as lib_directory from "../lib/directory.js";
@@ -22,6 +23,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  claims: typeof claims;
   constants: typeof constants;
   directory: typeof directory;
   "lib/directory": typeof lib_directory;
