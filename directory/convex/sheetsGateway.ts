@@ -7,6 +7,10 @@ declare const process: { env: Record<string, string | undefined> };
 export const BUSINESSES_TAB = "Businesses";
 export const CATEGORIES_TAB = "Categories";
 export const QUOTES_TAB = "Quote Requests";
+export const CLAIMS_TAB = "Claim Requests";
+/** Convex env var for the Claim Requests sheet id (same SMARTSHEET_ prefix as the token). */
+export const CLAIM_REQUESTS_SHEET_ID_ENV = "SMARTSHEET_CLAIM_REQUESTS_SHEET_ID";
+const DEFAULT_CLAIM_REQUESTS_SHEET_ID = "3888097868861316";
 
 export class GatewayError extends Error {
   readonly code: "unreachable" | "tool_error" | "needs_approval";
@@ -34,6 +38,7 @@ export const SHEET_IDS: Record<string, string> = {
   "Event Submissions": "153543605702532",
   Businesses: "3177664438554500",
   "Quote Requests": "7224434164453252",
+  "Claim Requests": DEFAULT_CLAIM_REQUESTS_SHEET_ID,
   "Story Queue": "2546355785650052",
   Issues: "3037219007975300",
 };
@@ -91,6 +96,10 @@ function toCells(o: Record<string, unknown>, cols: Map<string, string>) {
 
 
 function sheetIdFor(sheetName: string): string {
+  if (sheetName === CLAIMS_TAB) {
+    const fromEnv = process.env[CLAIM_REQUESTS_SHEET_ID_ENV]?.trim();
+    if (fromEnv) return fromEnv;
+  }
   const id = SHEET_IDS[sheetName];
   if (!id) throw new GatewayError(`Unknown sheet ${sheetName}`, "tool_error");
   return id;

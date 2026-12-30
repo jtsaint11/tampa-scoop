@@ -60,6 +60,17 @@ export async function fetchDirectoryFromSheet(): Promise<DirectoryPayload> {
   return buildDirectory(categoryRows, businessRows);
 }
 
+/** Older cache rows predate businessId; keep the public shape stable. */
+function normalizePayload(raw: DirectoryPayload): DirectoryPayload {
+  return {
+    categories: raw.categories,
+    businesses: raw.businesses.map(b => ({
+      ...b,
+      businessId: b.businessId ?? "",
+    })),
+  };
+}
+
 /** Cached read shared by the public query action and the quote action. */
 export async function loadDirectory(ctx: {
   runQuery: (
@@ -74,7 +85,7 @@ export async function loadDirectory(ctx: {
   const cached = await ctx.runQuery(internal.directory.readCache, {});
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return {
-      data: JSON.parse(cached.payload),
+      data: normalizePayload(JSON.parse(cached.payload)),
       fetchedAt: cached.fetchedAt,
       stale: false,
     };
@@ -92,7 +103,7 @@ export async function loadDirectory(ctx: {
     if (!cached) throw new Error("DIRECTORY_UNAVAILABLE");
     // Keep the last good data visible, but say it is stale.
     return {
-      data: JSON.parse(cached.payload),
+      data: normalizePayload(JSON.parse(cached.payload)),
       fetchedAt: cached.fetchedAt,
       stale: true,
     };
@@ -114,6 +125,7 @@ const categoryValidator = v.object({
 
 const businessValidator = v.object({
   slug: v.string(),
+  businessId: v.string(),
   name: v.string(),
   category: v.string(),
   categorySlug: v.string(),

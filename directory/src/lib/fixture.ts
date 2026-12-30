@@ -9,6 +9,7 @@ export const FIXTURE_BUSINESSES: PublicBusiness[] = import.meta.env.VITE_DIRECTO
   ? [
       {
         slug: "sample-pool-co",
+        businessId: "TSB-9001",
         name: "Sample Pool Co. (example listing)",
         category: "Pool Services",
         categorySlug: "pool-services",
@@ -34,6 +35,7 @@ export const FIXTURE_BUSINESSES: PublicBusiness[] = import.meta.env.VITE_DIRECTO
       },
       {
         slug: "sample-pool-two",
+        businessId: "TSB-9002",
         name: "Second Sample Pools (example listing)",
         category: "Pool Services",
         categorySlug: "pool-services",

@@ -312,8 +312,13 @@ export function BusinessPage() {
                   listing to keep your details current.
                 </p>
                 <Link
-                  to="/list-your-business#claim"
+                  to={`/list-your-business?${new URLSearchParams({
+                    slug: b.slug,
+                    name: b.name,
+                    ...(b.businessId ? { id: b.businessId } : {}),
+                  }).toString()}#claim`}
                   className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-sunset px-5 py-2.5 text-sm font-bold text-sunset-foreground"
+                  data-testid="claim-listing"
                 >
                   Claim this listing{" "}
                   <ArrowRight className="size-4" aria-hidden />

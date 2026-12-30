@@ -31,6 +31,8 @@ export type PublicCategory = {
 
 export type PublicBusiness = {
   slug: string;
+  /** Sheet "Business ID" (e.g. TSB-0050). Empty on older cached payloads. */
+  businessId: string;
   name: string;
   category: string;
   categorySlug: string;
@@ -189,6 +191,7 @@ export function toBusiness(
 
   return {
     slug: slugify(cell(row, "Slug") || name),
+    businessId: cell(row, "Business ID"),
     name,
     category,
     categorySlug,
@@ -313,5 +316,57 @@ export function validateQuote(q: QuoteInput): Record<string, string> {
     e.phoneConsent = "Tick this so the business may call or text you.";
   if (!q.termsAccepted)
     e.termsAccepted = "Please agree so we can pass your request on.";
+  return e;
+}
+
+// ---------------------------------------------------------------- claims
+
+export type ClaimInput = {
+  businessName: string;
+  businessId: string;
+  listingSlug: string;
+  contactName: string;
+  role: string;
+  email: string;
+  phone: string;
+  websiteOrSocial: string;
+  wantQuoteRequests: boolean;
+  notes: string;
+  sourcePageUrl: string;
+  fax: string; // honeypot
+};
+
+export const CLAIM_NOTES_MAX = 1000;
+export const CLAIM_ROLE_MAX = 80;
+export const CLAIM_NAME_MAX = 120;
+
+/** Field-level validation shared by the claim form and the server. */
+export function validateClaim(c: ClaimInput): Record<string, string> {
+  const e: Record<string, string> = {};
+  const businessName = c.businessName.trim();
+  if (businessName.length < 2)
+    e.businessName = "Enter the business name as it appears on the listing.";
+  else if (businessName.length > CLAIM_NAME_MAX)
+    e.businessName = `Keep the business name under ${CLAIM_NAME_MAX} characters.`;
+  const contactName = c.contactName.trim();
+  if (contactName.length < 2) e.contactName = "Enter your name.";
+  else if (contactName.length > 80)
+    e.contactName = "Keep your name under 80 characters.";
+  if (c.role.trim().length > CLAIM_ROLE_MAX)
+    e.role = `Keep your role under ${CLAIM_ROLE_MAX} characters.`;
+  const email = c.email.trim();
+  if (!email) e.email = "Enter your email.";
+  else if (!EMAIL_RE.test(email) || email.length > 120)
+    e.email = "Enter a valid email address.";
+  const phoneDigits = c.phone.replace(/\D/g, "");
+  if (
+    c.phone.trim() &&
+    (phoneDigits.length < 10 || phoneDigits.length > 11 || c.phone.length > 25)
+  )
+    e.phone = "Enter a 10-digit US phone number, or leave it blank.";
+  if (c.websiteOrSocial.trim().length > 200)
+    e.websiteOrSocial = "Keep this link under 200 characters.";
+  if (c.notes.trim().length > CLAIM_NOTES_MAX)
+    e.notes = `Keep notes to ${CLAIM_NOTES_MAX} characters or fewer.`;
   return e;
 }

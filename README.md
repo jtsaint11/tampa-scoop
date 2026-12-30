@@ -27,6 +27,7 @@ Smartsheet workspace **"Tampa Scoop"** (id `4264547688179588`). Sheet IDs are ha
 | Event Submissions | 153543605702532 |
 | Businesses | 3177664438554500 |
 | Quote Requests | 7224434164453252 |
+| Claim Requests | 3888097868861316 |
 | Story Queue | 2546355785650052 |
 | Issues | 3037219007975300 |
 
@@ -39,6 +40,7 @@ Rows are read by **column title**, so renaming a column breaks the app that uses
 ### Directory
 - **Reads `Categories` and `Businesses`** (`convex/directory.ts`, `convex/lib/directory.ts`): only businesses with `Status` = `Published`. Columns: Business Name, Slug, Category, Address, Neighborhood, Neighborhood/ZIP, Phone, Website, Instagram, Emergency Claim Source, Status. Empty cells stay empty (nothing invented). Cached **5 minutes**.
 - **Writes `Quote Requests`** (`convex/quotes.ts`): one row per quote request. Columns: Request ID, Submitted At, Category, Service ZIP, Timing, Job Description, Name, Email, Phone, Phone Consent, Contact Preference, Terms Accepted, Status, Matched Businesses, Alert Sent At, Approved By, Source, Source Page URL, Notes. Rate-limited per browser/email/site.
+- **Writes `Claim Requests`** (`convex/claims.ts`): one row per listing claim. Columns: Claim ID, Submitted At, Business Name, Business ID, Listing Slug, Listing URL, Contact Name, Role, Email, Phone, Website or Social, Want Quote Requests, Updates or Notes, Status, Verified By, Verified At, Source Page URL. Status is `New` on submit. Sheet id is read from Convex env `SMARTSHEET_CLAIM_REQUESTS_SHEET_ID` (falls back to `3888097868861316`). Rate-limited per browser/email/site.
 
 ### Scoop Desk
 - **Reads `Events`** (Status=Approved, upcoming), **`Businesses`** (Status=Published) and **`Categories`** as picks for the issue (`convex/feeds.ts`, 5-minute cache).
@@ -83,6 +85,6 @@ No secrets are in this repo. `.env*` files (except `.env.example`) are excluded.
 ## Hosting off Viktor (branch `migrate/off-viktor`)
 Each app is its own Cloudflare Pages project (root dir = app folder) backed by its own Convex free project.
 - Build command: `npx convex deploy --cmd 'bun run build'` · Output: `dist` · Pages env: `CONVEX_DEPLOY_KEY`, `NODE_VERSION=22`.
-- Convex env (`npx convex env set`): all apps `SMARTSHEET_TOKEN`; Desk also `BEEHIIV_API_KEY`, `JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL` (run `npx @convex-dev/auth` once), optional `DESK_ALLOWED_EMAILS`.
+- Convex env (`npx convex env set`): all apps `SMARTSHEET_TOKEN`; directory also `SMARTSHEET_CLAIM_REQUESTS_SHEET_ID` (Claim Requests sheet); Desk also `BEEHIIV_API_KEY`, `JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL` (run `npx @convex-dev/auth` once), optional `DESK_ALLOWED_EMAILS`.
 - Optional Pages env for cross-links once new URLs exist: `VITE_EVENTS_URL`, `VITE_DIRECTORY_URL`.
 - The Desk has no AI drafting: paste finished copy into a section and approve it. beehiiv drafts are created with a direct API call (status draft only).
