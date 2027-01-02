@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
 import {
   SCOOP_HOME_URL,
   ScoopNav,
+  ScoopSectionNav,
   SignupBanner,
-  SubscribeButton,
+  useUnifiedScoopHost,
 } from "./ScoopNav";
 
 export function Wordmark({ className }: { className?: string }) {
@@ -28,6 +29,8 @@ export function Wordmark({ className }: { className?: string }) {
 }
 
 export function SiteHeader() {
+  const unified = useUnifiedScoopHost();
+  if (unified) return <ScoopSectionNav />;
   return (
     <ScoopNav
       current="directory"
@@ -105,9 +108,6 @@ export function SiteFooter() {
               <a href={SCOOP_HOME_URL} className="hover:text-primary">
                 The Tampa Scoop newsletter
               </a>
-            </li>
-            <li>
-              <SubscribeButton className="mt-1" />
             </li>
           </ul>
         </div>

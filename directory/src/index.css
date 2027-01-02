@@ -220,3 +220,114 @@
       radial-gradient(circle at 90% 0%, oklch(0.9 0.05 200 / 0.35), transparent 40%);
   }
 }
+
+/* Shared Scoop chrome: unlayered so these win over utility outline-none. */
+:focus-visible {
+  outline: 3px solid #0b3f4c;
+  outline-offset: 3px;
+}
+
+[data-testid="signup-banner"] :focus-visible,
+[data-testid="footer-signup-banner"] :focus-visible,
+.bg-primary :focus-visible,
+.bg-primary:focus-visible,
+.bg-\[\#0F5C6E\] :focus-visible,
+.bg-\[\#0F5C6E\]:focus-visible,
+[aria-pressed="true"].bg-primary:focus-visible,
+[aria-selected="true"].bg-primary:focus-visible {
+  outline: 3px solid #fecd6e;
+  outline-offset: 2px;
+}
+
+[data-testid="events-module"] :focus-visible,
+.overflow-hidden.bg-primary :focus-visible,
+.bg-primary.overflow-hidden :focus-visible {
+  outline: 3px solid #fecd6e;
+  outline-offset: -3px;
+}
+
+nav[data-testid="scoop-section-nav"]:focus-visible,
+nav[data-testid="scoop-section-nav"] :focus-visible {
+  outline: 3px solid #0b3f4c;
+  outline-offset: -3px;
+}
+
+a.scoop-subscribe,
+[data-testid="subscribe-button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: #fecd6e;
+  color: #0b3f4c;
+  font: 700 14px system-ui;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+nav[data-testid="scoop-section-nav"] {
+  display: none;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: #fff6ea;
+  border-bottom: 1px solid #1d2b33;
+  -webkit-overflow-scrolling: touch;
+}
+
+nav[data-testid="scoop-section-nav"] .scoop-section-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: min-content;
+  padding: 0.65rem 1rem;
+}
+
+nav[data-testid="scoop-section-nav"] a {
+  color: #1d2a2e;
+  font: 700 15px system-ui;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+nav[data-testid="scoop-section-nav"] a[aria-current="page"] {
+  color: #0f5c6e;
+  text-decoration: underline;
+  text-decoration-color: #da5840;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+nav[data-testid="scoop-section-nav"] .scoop-section-nav-cta {
+  margin-left: auto;
+  color: #b4432d;
+}
+
+@media (min-width: 900px) {
+  nav[data-testid="scoop-section-nav"] {
+    display: block;
+  }
+
+  nav[data-testid="scoop-section-nav"] .scoop-section-nav-inner {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  nav[data-testid="scoop-section-nav"] .scoop-section-nav-inner {
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+body[data-scoop-host="unified"] {
+  scroll-padding-top: calc(var(--scoop-host-height, 56px) + 8px);
+}

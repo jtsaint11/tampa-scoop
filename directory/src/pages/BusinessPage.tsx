@@ -329,7 +329,7 @@ export function BusinessPage() {
 
           <aside
             id="quote"
-            className="scroll-mt-24 lg:sticky lg:top-24 lg:self-start"
+            className="scroll-mt-[var(--scoop-host-height,6rem)] lg:sticky lg:top-[var(--scoop-host-height,6rem)] lg:self-start"
           >
             {b.quoteEnabled ? (
               <QuoteForm business={b} />
