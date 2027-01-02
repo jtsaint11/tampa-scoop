@@ -55,7 +55,7 @@ function getClientId(): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-base outline-none placeholder:text-muted-foreground/80 focus:border-primary focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-destructive";
+  "w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-base placeholder:text-muted-foreground/80 focus:border-primary aria-[invalid=true]:border-destructive";
 
 function Field({
   id,
@@ -596,7 +596,7 @@ export function SubmitEventPage() {
             </form>
           </div>
 
-          <aside className="h-fit space-y-4 lg:sticky lg:top-24">
+          <aside className="scoop-sticky-sidebar h-fit space-y-4 lg:sticky">
             <div className="rounded-2xl border bg-card p-5">
               <h2 className="font-heading text-lg font-semibold">
                 What happens next

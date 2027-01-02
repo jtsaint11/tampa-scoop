@@ -158,7 +158,7 @@ export function EventDetailPage() {
           ) : null}
         </div>
 
-        <aside className="h-fit rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
+        <aside className="scoop-sticky-sidebar h-fit rounded-2xl border bg-card p-5 lg:sticky">
           <dl className="divide-y">
             <Row icon={Clock} label="When">
               {dateRangeLabel(ev, today)}

@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { SignupBanner } from "@/components/site/ScoopNav";
 import { useEvents } from "@/hooks/useEvents";
 import {
   applyFilters,
@@ -315,10 +314,10 @@ function SubmitCallout({ compact = false }: { compact?: boolean }) {
       </p>
       <Link
         to="/submit-event"
-        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-sunset px-5 py-2.5 text-sm font-bold text-sunset-foreground shadow-sm transition hover:brightness-110"
+        className="scoop-submit-secondary"
         data-testid="submit-cta"
       >
-        Submit your event <ArrowRight className="size-4" aria-hidden />
+        Submit an event <ArrowRight className="size-4" aria-hidden />
       </Link>
     </div>
   );
@@ -347,11 +346,8 @@ function EmptyCalendar() {
         Tampa? Yours could be one of the first listings.
       </p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <Link
-          to="/submit-event"
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-sunset px-6 py-3 font-bold text-sunset-foreground shadow-sm transition hover:brightness-110"
-        >
-          Submit your Tampa event <ArrowRight className="size-4" aria-hidden />
+        <Link to="/submit-event" className="scoop-submit-secondary">
+          Submit an event <ArrowRight className="size-4" aria-hidden />
         </Link>
         <a
           href="#how-it-works"
@@ -407,7 +403,7 @@ function Guides({ counts }: { counts: (to: string) => number }) {
   return (
     <section
       id="guides"
-      className="scroll-mt-20"
+      className="scoop-scroll-anchor"
       aria-labelledby="guides-heading"
     >
       <div className="flex items-end justify-between gap-4">
@@ -480,7 +476,7 @@ function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="scroll-mt-20"
+      className="scoop-scroll-anchor"
       aria-labelledby="how-heading"
     >
       <p className="text-xs font-bold tracking-[0.16em] text-sunset-ink uppercase">
@@ -582,7 +578,6 @@ export function EventsPage() {
         <div className="mt-6 max-w-3xl">
           <SubmitCallout />
         </div>
-        <SignupBanner className="mt-6 max-w-3xl" />
       </section>
 
       {/* Finder */}
@@ -637,7 +632,7 @@ export function EventsPage() {
               }}
               placeholder="Search events, venues or categories"
               aria-label="Search events, venues or categories"
-              className="h-12 w-full rounded-full border border-input bg-background pr-4 pl-11 text-base outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-12 w-full rounded-full border border-input bg-background pr-4 pl-11 text-base placeholder:text-muted-foreground focus:border-primary"
             />
           </form>
 
@@ -657,6 +652,7 @@ export function EventsPage() {
                 </Chip>
               ))}
               <label
+                data-selected={filters.on ? "true" : undefined}
                 className={cn(
                   "relative flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold",
                   filters.on
@@ -671,7 +667,7 @@ export function EventsPage() {
                   min={today}
                   value={filters.on}
                   onChange={e => update({ on: e.target.value })}
-                  className="bg-transparent text-sm outline-none [color-scheme:light]"
+                  className="bg-transparent text-sm [color-scheme:light]"
                   data-testid="date-picker"
                 />
               </label>
