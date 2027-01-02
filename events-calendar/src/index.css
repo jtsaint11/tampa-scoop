@@ -245,6 +245,7 @@ label[data-selected="true"] :focus-visible {
   outline-offset: 2px;
 }
 
+.scoop-section-nav :focus-visible,
 .scoop-section-nav:focus-visible {
   outline: 3px solid #0b3f4c;
   outline-offset: -3px;
