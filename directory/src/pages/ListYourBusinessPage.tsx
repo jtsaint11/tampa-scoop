@@ -10,7 +10,8 @@ import { HowItWorks } from "@/pages/HomePage";
  * new listings are still added by the editor in the sheet.
  */
 export function ListYourBusinessPage() {
-  const card = "scroll-mt-24 rounded-2xl border bg-card p-6";
+  const card =
+    "scroll-mt-[var(--scoop-host-height,6rem)] rounded-2xl border bg-card p-6";
   const [params] = useSearchParams();
   const initialSlug = params.get("slug") ?? params.get("business") ?? "";
   const initialName = params.get("name") ?? "";
@@ -70,7 +71,10 @@ export function ListYourBusinessPage() {
             </p>
           </div>
         </div>
-        <div id="claim" className="mt-8 scroll-mt-24">
+        <div
+          id="claim"
+          className="mt-8 scroll-mt-[var(--scoop-host-height,6rem)]"
+        >
           <ClaimForm
             initialSlug={initialSlug}
             initialName={initialName}

@@ -40,7 +40,7 @@ function getClientId(): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-base outline-none placeholder:text-muted-foreground/80 focus:border-primary focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-destructive";
+  "w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-base placeholder:text-muted-foreground/80 focus:border-primary aria-[invalid=true]:border-destructive";
 
 function Field({
   id,

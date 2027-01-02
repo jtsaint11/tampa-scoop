@@ -12,7 +12,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { BusinessCard } from "@/components/site/BusinessCard";
 import { CategoryIcon, Eyebrow } from "@/components/site/bits";
-import { SignupBanner } from "@/components/site/ScoopNav";
 import { useDirectory } from "@/hooks/useDirectory";
 import {
   EVENTS_SUBMIT_URL,
@@ -138,7 +137,7 @@ function AddBusinessNote({ empty }: { empty: boolean }) {
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Link
           to="/list-your-business"
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-sunset px-6 py-3 font-bold text-sunset-foreground shadow-sm transition hover:brightness-110"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[#0F5C6E] px-6 font-bold text-[#0F5C6E] hover:bg-accent"
         >
           Add your business <ArrowRight className="size-4" aria-hidden />
         </Link>
@@ -198,7 +197,7 @@ export function EventsModule() {
             <a
               key={l.title}
               href={l.href}
-              className="group flex items-center justify-between gap-3 rounded-2xl bg-background/10 px-5 py-4 transition hover:bg-background/20"
+              className="group flex items-center justify-between gap-3 rounded-2xl bg-background/10 px-5 py-4 transition hover:bg-background/20 focus-visible:[outline-offset:-3px]"
             >
               <span>
                 <span className="block font-bold">{l.title}</span>
@@ -237,7 +236,7 @@ export function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="container mt-16 scroll-mt-24"
+      className="container mt-16 scroll-mt-[var(--scoop-host-height,6rem)]"
       aria-labelledby="how-heading"
     >
       <Eyebrow>How listings work</Eyebrow>
@@ -316,8 +315,6 @@ export function HomePage() {
           )}
         </p>
 
-        <SignupBanner className="mt-6" />
-
         <div className="mt-8 rounded-2xl border bg-card/90 p-4 shadow-sm sm:p-6">
           <label
             htmlFor="directory-search"
@@ -336,7 +333,7 @@ export function HomePage() {
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder="Search businesses, services, neighborhoods or ZIPs"
-              className="w-full rounded-full border border-input bg-background py-3 pr-11 pl-12 text-base outline-none placeholder:text-muted-foreground/80 focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-full border border-input bg-background py-3 pr-11 pl-12 text-base placeholder:text-muted-foreground/80 focus:border-primary"
             />
             {q ? (
               <button
@@ -406,7 +403,7 @@ export function HomePage() {
 
       <section
         id="categories"
-        className="container mt-10 scroll-mt-24"
+        className="container mt-10 scroll-mt-[var(--scoop-host-height,6rem)]"
         aria-labelledby="categories-heading"
       >
         <div className="flex flex-wrap items-end justify-between gap-2">

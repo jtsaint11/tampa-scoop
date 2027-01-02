@@ -1,11 +1,12 @@
-import { ArrowRight, Mail, Menu, X } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router";
+import { ArrowRight, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { cn } from "@/lib/utils";
 
 /** One-site links shared by the newsletter, events calendar and directory. */
 export const SCOOP_HOME_URL = "https://tampascoop.beehiiv.com";
-export const SCOOP_SUBSCRIBE_URL = "https://tampascoop.beehiiv.com/subscribe";
+export const SCOOP_SUBSCRIBE_URL =
+  "https://thetampascoop.com/?from=directory#signup";
 export const SCOOP_EVENTS_URL: string =
   import.meta.env.VITE_EVENTS_URL || "https://tampa-events.pages.dev";
 export const SCOOP_DIRECTORY_URL: string =
@@ -13,24 +14,36 @@ export const SCOOP_DIRECTORY_URL: string =
 
 type Current = "events" | "directory";
 
-export function SubscribeButton({
-  className,
-  short,
-}: {
-  className?: string;
-  short?: boolean;
-}) {
+export function isUnifiedScoopHost(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    document.body?.dataset.scoopHost === "unified"
+  );
+}
+
+export function useUnifiedScoopHost(): boolean {
+  const [unified, setUnified] = useState(isUnifiedScoopHost);
+  useEffect(() => {
+    const sync = () => setUnified(isUnifiedScoopHost());
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["data-scoop-host"],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return unified;
+}
+
+export function SubscribeButton({ className }: { className?: string }) {
   return (
     <a
       href={SCOOP_SUBSCRIBE_URL}
       data-testid="subscribe-button"
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F7B538] px-4 py-2 text-sm font-bold whitespace-nowrap text-[#1D2B33] shadow-sm transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-[#1D2B33] focus-visible:outline-none",
-        className,
-      )}
+      className={cn("scoop-subscribe", className)}
     >
-      <Mail className="size-4" aria-hidden />
-      {short ? (<><span className="sm:hidden">Subscribe</span><span className="hidden sm:inline">Newsletter (free)</span></>) : "Get the newsletter (free)"}
+      Subscribe free
     </a>
   );
 }
@@ -55,6 +68,34 @@ export function SignupBanner({
       </p>
       <SubscribeButton />
     </div>
+  );
+}
+
+export function ScoopSectionNav() {
+  const { pathname } = useLocation();
+  const onHome = pathname === "/";
+  const onList = pathname === "/list-your-business";
+  return (
+    <nav
+      data-testid="scoop-section-nav"
+      className="scoop-section-nav"
+      aria-label="Directory"
+    >
+      <div className="scoop-section-nav-inner">
+        <Link to="/#categories" aria-current={onHome ? "page" : undefined}>
+          All categories
+        </Link>
+        <a href="/events/">Events calendar</a>
+        <a href="/guides/things-to-do-in-tampa-this-weekend/">This weekend</a>
+        <Link
+          to="/list-your-business"
+          className="scoop-section-nav-cta"
+          aria-current={onList ? "page" : undefined}
+        >
+          List your business
+        </Link>
+      </div>
+    </nav>
   );
 }
 
@@ -118,7 +159,7 @@ export function ScoopNav({
           <SubscribeButton className="ml-2" />
         </nav>
         <div className="flex items-center gap-1.5 lg:hidden">
-          <SubscribeButton short className="px-3 text-[0.8rem]" />
+          <SubscribeButton />
           <button
             type="button"
             className="rounded-full p-2 hover:bg-accent"
