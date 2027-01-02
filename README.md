@@ -11,6 +11,7 @@ Code and operating docs for the Tampa Scoop newsletter: three web apps plus the 
 | `events-calendar/` | Public Tampa events calendar. Shows approved, upcoming events; lets the public submit events for review. | https://tampa-events.pages.dev |
 | `directory/` | Public local-business directory with a "request a quote" form. Also hosts Instagram images in `public/assets/ig`. | https://tampa-directory.pages.dev |
 | `scoop-desk/` | Private editor's desk (login required). Builds each issue section by section, drafts copy with AI, and creates a **draft** post in beehiiv (never sends). | https://scoop-desk.pages.dev |
+| `site/` | Public thetampascoop.com site: homepage, guides, robots.txt, sitemap, and the Pages Functions that proxy `/directory/` and `/events/`. | https://thetampascoop.com |
 
 **Stack (each app):** Vite + React + TypeScript frontend (`src/`), Convex backend (`convex/`), hosted on Vercel. `bun install` then `bun run dev` locally (needs a Convex deployment).
 

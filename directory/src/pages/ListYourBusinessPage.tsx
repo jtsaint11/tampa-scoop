@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Eyebrow } from "@/components/site/bits";
 import { ClaimForm } from "@/components/site/ClaimForm";
@@ -14,6 +15,10 @@ export function ListYourBusinessPage() {
   const initialSlug = params.get("slug") ?? params.get("business") ?? "";
   const initialName = params.get("name") ?? "";
   const initialId = params.get("id") ?? "";
+
+  useEffect(() => {
+    document.title = "List Your Tampa Business | Free Directory Listing";
+  }, []);
 
   return (
     <div className="paper-grain">
