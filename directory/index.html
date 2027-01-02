@@ -11,11 +11,13 @@
          connection while the bundle downloads removes that handshake from
          the critical path. Vite substitutes %VITE_CONVEX_URL% at build time. -->
     <link rel="preconnect" href="%VITE_CONVEX_URL%" />
-    <title>Tampa Business Directory</title>
-    <meta name="description" content="Find trusted local businesses in Tampa, FL: HVAC, roofers, pool services, plumbers, restaurants and more, from The Tampa Scoop." />
+    <title>Tampa Business Directory | Restaurants, Coffee and Local Pros</title>
+    <meta name="description" content="Browse verified Tampa businesses by category: restaurants, coffee shops, HVAC, roofers, plumbers and more. Every listing is checked by The Tampa Scoop." />
   </head>
   <body>
     <div id="root"></div>
+    <style>html.js #seo-prerender{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}</style>
+    <script>document.documentElement.classList.add("js")</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -7,6 +7,8 @@ import "@fontsource-variable/fraunces/wght-italic.css";
 import "@fontsource-variable/manrope";
 import "./index.css";
 
+document.getElementById("seo-prerender")?.remove();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>

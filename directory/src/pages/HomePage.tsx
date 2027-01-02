@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { BusinessCard } from "@/components/site/BusinessCard";
 import { CategoryIcon, Eyebrow } from "@/components/site/bits";
@@ -276,6 +276,11 @@ export function HomePage() {
   const n = businesses.length;
   const m = categories.length;
   const loading = status === "loading";
+
+  useEffect(() => {
+    document.title =
+      "Tampa Business Directory | Restaurants, Coffee and Local Pros";
+  }, []);
 
   return (
     <div className="paper-grain">
