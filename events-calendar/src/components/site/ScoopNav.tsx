@@ -1,11 +1,11 @@
-import { ArrowRight, Mail, Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { cn } from "@/lib/utils";
 
 /** One-site links shared by the newsletter, events calendar and directory. */
 export const SCOOP_HOME_URL = "https://tampascoop.beehiiv.com";
-export const SCOOP_SUBSCRIBE_URL = "https://tampascoop.beehiiv.com/subscribe";
+export const SCOOP_SUBSCRIBE_URL = "https://thetampascoop.com/#signup";
 export const SCOOP_EVENTS_URL: string =
   import.meta.env.VITE_EVENTS_URL || "https://tampa-events.pages.dev";
 export const SCOOP_DIRECTORY_URL: string =
@@ -13,24 +13,14 @@ export const SCOOP_DIRECTORY_URL: string =
 
 type Current = "events" | "directory";
 
-export function SubscribeButton({
-  className,
-  short,
-}: {
-  className?: string;
-  short?: boolean;
-}) {
+export function SubscribeButton({ className }: { className?: string }) {
   return (
     <a
       href={SCOOP_SUBSCRIBE_URL}
       data-testid="subscribe-button"
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F7B538] px-4 py-2 text-sm font-bold whitespace-nowrap text-[#1D2B33] shadow-sm transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-[#1D2B33] focus-visible:outline-none",
-        className,
-      )}
+      className={cn("scoop-subscribe", className)}
     >
-      <Mail className="size-4" aria-hidden />
-      {short ? (<><span className="sm:hidden">Subscribe</span><span className="hidden sm:inline">Newsletter (free)</span></>) : "Get the newsletter (free)"}
+      Subscribe free
     </a>
   );
 }
@@ -55,6 +45,39 @@ export function SignupBanner({
       </p>
       <SubscribeButton />
     </div>
+  );
+}
+
+export function ScoopSectionNav() {
+  const { pathname, search } = useLocation();
+  const weekend =
+    pathname === "/" && new URLSearchParams(search).get("date") === "weekend";
+  const submit = pathname === "/submit-event";
+  const calendar = !weekend && !submit;
+
+  return (
+    <nav
+      data-testid="scoop-section-nav"
+      className="scoop-section-nav"
+      aria-label="Events"
+    >
+      <div className="scoop-section-nav-row">
+        <Link to="/" aria-current={calendar ? "page" : undefined}>
+          Calendar
+        </Link>
+        <Link to="/?date=weekend" aria-current={weekend ? "page" : undefined}>
+          This weekend
+        </Link>
+        <a href="/directory/">Local directory</a>
+        <Link
+          to="/submit-event"
+          className="scoop-section-nav-submit"
+          aria-current={submit ? "page" : undefined}
+        >
+          Submit an event
+        </Link>
+      </div>
+    </nav>
   );
 }
 
@@ -118,7 +141,7 @@ export function ScoopNav({
           <SubscribeButton className="ml-2" />
         </nav>
         <div className="flex items-center gap-1.5 lg:hidden">
-          <SubscribeButton short className="px-3 text-[0.8rem]" />
+          <SubscribeButton />
           <button
             type="button"
             className="rounded-full p-2 hover:bg-accent"
